@@ -1,0 +1,32 @@
+name: publish
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read        
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - run: pip install -r requirements-dev.txt  
+      - run: ruff check .
+      - run: pytest
+
+  publish:
+    needs: test             
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write       
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+      - run: docker build -t ghcr.io/matan865/parking:${{ github.sha }} .
+      - run: docker push ghcr.io/matan865/parking:${{ github.sha }}
